@@ -3,8 +3,8 @@
 class Keynook < Formula
   desc "API key manager for the Mac terminal, backed by the login Keychain"
   homepage "https://github.com/tyldra/keynook"
-  url "https://github.com/tyldra/keynook/releases/download/v0.3.4/keynook-0.3.4-macos.tar.gz"
-  sha256 "0559dc6e7f8f9385730df352e7eaac766b591af55ed4ae7c542508a414890ee1"
+  url "https://github.com/tyldra/keynook/releases/download/v0.4.0/keynook-0.4.0-macos.tar.gz"
+  sha256 "607b683f1a180710ed9c97ddd08e4b30555ccbfa935010b29a53aa675afbeaea"
   license "Apache-2.0"
 
   livecheck do
