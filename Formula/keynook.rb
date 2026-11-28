@@ -3,8 +3,8 @@
 class Keynook < Formula
   desc "API key manager for the Mac terminal, backed by the login Keychain"
   homepage "https://github.com/tyldra/keynook"
-  url "https://github.com/tyldra/keynook/releases/download/v0.3.2/keynook-0.3.2-macos.tar.gz"
-  sha256 "d292979bb54a2df8c23e8791614415eb9b93d86b71e20f3846026729f2ba257f"
+  url "https://github.com/tyldra/keynook/releases/download/v0.3.3/keynook-0.3.3-macos.tar.gz"
+  sha256 "bbca950e3d465b002d62063d35ba8bce428c57873f4ac3fde2981737bdd1b942"
   license "Apache-2.0"
 
   livecheck do
@@ -23,14 +23,12 @@ class Keynook < Formula
 
   def caveats
     <<~EOS
-      Connect Keynook to your shell and to apps:
-        echo 'eval "$(keynook init zsh)"' >> ~/.zshrc
-        keynook agent install
-        keynook doctor
+      Run keynook to finish: it offers to connect your terminals and apps.
+      (keynook setup does the same without the full-screen view.)
 
-      Before uninstalling, run keynook agent uninstall. Your keys stay in the
-      login Keychain after an uninstall; to delete them too, run
-      keynook remove NAME for each key first.
+      To remove Keynook and everything it added, keys included, run
+      keynook uninstall rather than brew uninstall. keynook export keys.env
+      saves your keys first.
     EOS
   end
 
