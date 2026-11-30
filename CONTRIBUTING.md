@@ -27,10 +27,13 @@ brew install tyldra/tools/keynook
 brew untap tyldra/tools
 ```
 
-CI has three jobs: `formulas` runs `brew test-bot` (style and audit on
-every cask and formula, and an install and test of each formula a pull
-request changes), `workflows` runs actionlint and zizmor when `.github`
-changes, and `check` passes only when both did. The `main` ruleset requires `check`.
+CI runs on Linux except for one job. `syntax` runs `brew test-bot
+--only-tap-syntax` (style, readall and audit on every cask and formula).
+`install` installs and tests each formula a pull request changes, on macOS,
+since the formulas require it; a pull request that changes no formula starts
+no Mac. `workflows` runs actionlint and zizmor when `.github` changes,
+`changes` decides which of those two run, and `check` passes only when every
+job passed or was rightly skipped. The `main` ruleset requires `check`.
 When a `ci` run fails, `ci-retry` waits five minutes and re-runs its failed
 jobs once, so a download that times out does not block a release. A second
 failure stays red.
