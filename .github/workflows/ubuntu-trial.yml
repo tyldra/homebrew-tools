@@ -1,0 +1,87 @@
+# A one-off trial, not part of CI: which of the tap's checks run on Ubuntu?
+# Each check runs on its own with continue-on-error, so one failing doesn't hide
+# the others, and the summary lists every result. Delete before merging anything.
+name: ubuntu-trial
+
+on:
+  pull_request:
+    paths: [.github/workflows/ubuntu-trial.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash -xeuo pipefail {0}
+
+jobs:
+  trial:
+    name: ubuntu-trial
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@ceec4e8419bb3c97ce96e9dda7738499ed5f869d # 2026.11.14.1
+        with:
+          token: ${{ github.token }}
+
+      # The exact step the macOS job runs: brew style and brew audit on every
+      # formula and cask in the tap.
+      - name: test-bot tap syntax
+        id: tap_syntax
+        continue-on-error: true
+        run: brew test-bot --only-tap-syntax
+
+      - name: brew style, whole tap
+        id: style
+        continue-on-error: true
+        run: brew style tyldra/tools
+
+      - name: brew audit, keynook formula
+        id: audit_formula
+        continue-on-error: true
+        run: brew audit --strict --online --formula tyldra/tools/keynook
+
+      - name: brew audit, chargectl cask
+        id: audit_cask
+        continue-on-error: true
+        run: brew audit --strict --online --cask tyldra/tools/chargectl
+
+      # What the macOS job runs on a pull request that changes the formula.
+      - name: test-bot install and test, keynook formula
+        id: install_formula
+        continue-on-error: true
+        run: brew test-bot --only-formulae --skip-dependents --testing-formulae=tyldra/tools/keynook
+
+      - name: brew install, chargectl cask
+        id: install_cask
+        continue-on-error: true
+        run: brew install --cask tyldra/tools/chargectl
+
+      - name: Results
+        if: always()
+        env:
+          TAP_SYNTAX: ${{ steps.tap_syntax.outcome }}
+          STYLE: ${{ steps.style.outcome }}
+          AUDIT_FORMULA: ${{ steps.audit_formula.outcome }}
+          AUDIT_CASK: ${{ steps.audit_cask.outcome }}
+          INSTALL_FORMULA: ${{ steps.install_formula.outcome }}
+          INSTALL_CASK: ${{ steps.install_cask.outcome }}
+        run: |
+          {
+            echo "| Check | Ubuntu |"
+            echo "| --- | --- |"
+            echo "| test-bot --only-tap-syntax | $TAP_SYNTAX |"
+            echo "| brew style tyldra/tools | $STYLE |"
+            echo "| brew audit keynook formula | $AUDIT_FORMULA |"
+            echo "| brew audit chargectl cask | $AUDIT_CASK |"
+            echo "| test-bot install and test keynook | $INSTALL_FORMULA |"
+            echo "| brew install chargectl cask | $INSTALL_CASK |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
