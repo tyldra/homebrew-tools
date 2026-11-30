@@ -36,7 +36,8 @@ A pull request that changes no formula starts no Mac. `workflows` runs actionlin
 job passed or was rightly skipped. The `main` ruleset requires `check`.
 When a `ci` run fails, `ci-retry` waits five minutes and re-runs its failed
 jobs once, so a download that times out does not block a release. A second
-failure stays red.
+failure stays red, and a run that a newer run of the same branch has replaced
+is not re-run.
 
 Every change lands by pull request, squash-merged with the pull request
 title as the commit subject. Dependabot's weekly pull request for the
