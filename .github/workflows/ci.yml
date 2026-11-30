@@ -3,8 +3,8 @@
 #   changes    what the pull request or push changed: formulas, workflows
 #   syntax     brew style, readall and audit on every formula and cask, on Linux
 #   install    on a pull request that changes a formula (or this file), installs
-#              and tests each changed formula on macOS, the one platform the
-#              formulas support; nothing else starts a Mac
+#              and tests each changed formula on macOS and on Linux; nothing
+#              else starts a Mac
 #   workflows  actionlint and zizmor, when .github changes, and on manual runs
 #   check      passes only when every job passed or was rightly skipped; the main
 #              ruleset requires it
@@ -113,14 +113,21 @@ jobs:
           path: ${{ steps.set-up-homebrew.outputs.gems-path }}
           key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
 
-  # Installing and testing a formula needs macOS: on Linux, test-bot skips a
-  # formula that requires macOS and still reports success, so it would test
-  # nothing. Runs only on a pull request that changes a formula or this file.
+  # Installs and tests each changed formula on each system it supports. On
+  # Linux, test-bot skips a formula that requires macOS and still reports
+  # success, so that leg tests only formulas with Linux downloads, as keynook
+  # has from its first release with Linux archives. Runs only on a pull
+  # request that changes a formula or this file.
   install:
-    name: install
+    name: install (${{ matrix.runner }})
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.formulas == 'true'
-    runs-on: macos-26
+    strategy:
+      # One system's failure must not hide the other's.
+      fail-fast: false
+      matrix:
+        runner: [macos-26, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       actions: read
