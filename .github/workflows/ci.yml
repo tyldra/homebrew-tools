@@ -1,10 +1,13 @@
-# Answers: does every formula pass Homebrew's checks, and do the workflows?
-# Three jobs:
-#   formulas   brew style and audit on every formula; on a pull request,
-#              also installs and tests each formula it changes
-#   workflows  actionlint and zizmor, when a pull request or push changes .github
-#              (cask updates never do), and on manual runs
-#   check      passes only when both did; the main ruleset requires it
+# Answers: does every formula and cask pass Homebrew's checks, and do the workflows?
+# Five jobs:
+#   changes    what the pull request or push changed: formulas, workflows
+#   syntax     brew style, readall and audit on every formula and cask, on Linux
+#   install    on a pull request that changes a formula (or this file), installs
+#              and tests each changed formula on macOS, the one platform the
+#              formulas support; nothing else starts a Mac
+#   workflows  actionlint and zizmor, when .github changes, and on manual runs
+#   check      passes only when every job passed or was rightly skipped; the main
+#              ruleset requires it
 name: ci
 
 on:
@@ -27,12 +30,51 @@ defaults:
     shell: bash -xeuo pipefail {0}
 
 jobs:
-  # From the workflow `brew tap-new` writes, without bottles or setup: the formulas
-  # install release binaries, so there is nothing to build. macOS on Apple
-  # Silicon only, the one platform the formulas support.
-  formulas:
-    name: formulas
-    runs-on: macos-26
+  # What changed, so cask updates never start a Mac and only a .github change
+  # lints the workflows. An unknown diff (a manual run, a push whose base is
+  # gone) counts as everything changed.
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      formulas: ${{ steps.diff.outputs.formulas }}
+      workflows: ${{ steps.diff.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request checks out its merge commit; its first parent is
+          # main, so the diff is exactly what the pull request changes.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: What changed?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=""
+          case "$EVENT" in
+            pull_request) base=$(git rev-parse HEAD^1) ;;
+            push) if git fetch --no-tags --depth=1 origin "$BEFORE"; then base=$BEFORE; fi ;;
+          esac
+          # Only a full commit ID counts; anything else means everything changed.
+          if [[ ! $base =~ ^[0-9a-f]{40}$ ]]; then base=""; fi
+          changed() { [ -z "$base" ] || ! git diff --quiet "$base" HEAD -- "$@"; }
+          # This file counts for formulas too, so a change to the install job runs it.
+          if changed Formula .github/workflows/ci.yml; then formulas=true; else formulas=false; fi
+          if changed .github; then workflows=true; else workflows=false; fi
+          echo "formulas=$formulas" >> "$GITHUB_OUTPUT"
+          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
+
+  # From the workflow `brew tap-new` writes, without bottles or setup: the
+  # formulas install release binaries, so there is nothing to build. Style,
+  # readall and audit need no Mac: a trial run on Ubuntu (#75) gave the same
+  # results as macOS for every formula and cask.
+  syntax:
+    name: syntax
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       actions: read
@@ -47,13 +89,12 @@ jobs:
           token: ${{ github.token }}
 
       # Without test-bot's cleanup and setup steps: on a fresh runner they only
-      # tidy and run brew doctor and brew config, about 50 of the job's 100
-      # seconds, and change nothing the checks below see.
+      # tidy and run brew doctor and brew config, and change nothing the checks
+      # below see.
 
-      # brew style installs RuboCop and its gems on first use; it took 44 of
-      # test-bot's 50 seconds. The gems come from the Actions cache, keyed on
-      # Homebrew's Gemfile.lock, as Homebrew's own tap-syntax CI does. Only main
-      # saves them; pull requests restore main's.
+      # brew style installs RuboCop and its gems on first use. The gems come from
+      # the Actions cache, keyed on Homebrew's Gemfile.lock, as Homebrew's own
+      # tap-syntax CI does. Only main saves them; pull requests restore main's.
       - name: Restore Homebrew's gems
         id: gems
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -62,7 +103,7 @@ jobs:
           key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
           restore-keys: ${{ runner.os }}-rubygems-
 
-      # brew style and brew audit on every formula in the tap.
+      # brew style, readall and audit on every formula and cask in the tap.
       - run: brew test-bot --only-tap-syntax
 
       - name: Save Homebrew's gems
@@ -72,12 +113,33 @@ jobs:
           path: ${{ steps.set-up-homebrew.outputs.gems-path }}
           key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
 
+  # Installing and testing a formula needs macOS: on Linux, test-bot skips a
+  # formula that requires macOS and still reports success, so it would test
+  # nothing. Runs only on a pull request that changes a formula or this file.
+  install:
+    name: install
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.formulas == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@ceec4e8419bb3c97ce96e9dda7738499ed5f869d # 2026.11.14.1
+        with:
+          token: ${{ github.token }}
+
       # Installs, tests and audits each formula the pull request changes.
-      - if: github.event_name == 'pull_request'
-        run: brew test-bot --only-formulae --skip-dependents
+      - run: brew test-bot --only-formulae --skip-dependents
 
   workflows:
     name: workflows
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -87,32 +149,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A pull request checks out its merge commit; its first parent is
-          # main, so the diff is exactly what the pull request changes.
-          fetch-depth: 2
           persist-credentials: false
-
-      # Cask updates never touch the workflows, so they skip actionlint and
-      # cannot fail on it. An unknown diff lints.
-      - name: Did a workflow change?
-        id: changed
-        env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          base=""
-          case "$EVENT" in
-            pull_request) base=$(git rev-parse HEAD^1) ;;
-            push) if git fetch --no-tags --depth=1 origin "$BEFORE"; then base=$BEFORE; fi ;;
-          esac
-          # Only a full commit ID counts; anything else lints.
-          if [[ ! $base =~ ^[0-9a-f]{40}$ ]]; then base=""; fi
-          if [ -n "$base" ] && git diff --quiet "$base" HEAD -- .github; then
-            echo "No workflow changed, so actionlint is skipped."
-            echo "lint=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "lint=true" >> "$GITHUB_OUTPUT"
-          fi
 
       # actionlint comes from the Actions cache, so most runs download
       # nothing. On a miss it is built from the Go module proxy, which
@@ -121,7 +158,6 @@ jobs:
       # Downloading GitHub's release archive instead returned 504 to the
       # runners for half an hour on 2026-11-09 and failed this job three times.
       - name: Restore actionlint
-        if: steps.changed.outputs.lint == 'true'
         id: actionlint
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -129,7 +165,7 @@ jobs:
           key: ${{ runner.os }}-actionlint-${{ env.ACTIONLINT_VERSION }}
 
       - name: Install actionlint
-        if: steps.changed.outputs.lint == 'true' && steps.actionlint.outputs.cache-hit != 'true'
+        if: steps.actionlint.outputs.cache-hit != 'true'
         run: |
           for attempt in 1 2 3; do
             go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION" && break
@@ -138,7 +174,7 @@ jobs:
           done
 
       - name: Save actionlint
-        if: github.ref == 'refs/heads/main' && steps.changed.outputs.lint == 'true' && steps.actionlint.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.actionlint.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/go/bin/actionlint
@@ -147,30 +183,37 @@ jobs:
       # zizmor from PyPI through pipx, which GitHub's Linux images include; pipx
       # puts it in a folder already on the runner's PATH.
       - name: Install zizmor
-        if: steps.changed.outputs.lint == 'true'
         run: pipx install "zizmor==$ZIZMOR_VERSION"
 
       # actionlint for syntax and expressions, zizmor for injection, permissions and pins.
       - name: Workflows
-        if: steps.changed.outputs.lint == 'true'
         run: |
           ~/go/bin/actionlint
           zizmor --offline --min-severity low .github/workflows
 
   # A skipped job does not fail a required check, so this one looks at every
-  # result.
+  # result. changes and syntax always run; install and workflows may be skipped
+  # when nothing they check changed, which only a successful changes job decides.
   check:
     name: check
     if: always()
-    needs: [formulas, workflows]
+    needs: [changes, syntax, install, workflows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Every job passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+          SYNTAX: ${{ needs.syntax.result }}
+          INSTALL: ${{ needs.install.result }}
+          WORKFLOWS: ${{ needs.workflows.result }}
         run: |
-          echo "job results: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
+          echo "changes=$CHANGES syntax=$SYNTAX install=$INSTALL workflows=$WORKFLOWS"
+          [ "$CHANGES" = success ]
+          [ "$SYNTAX" = success ]
+          for result in "$INSTALL" "$WORKFLOWS"; do
+            case "$result" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
           done
