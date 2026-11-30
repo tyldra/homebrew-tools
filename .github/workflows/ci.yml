@@ -140,14 +140,23 @@ jobs:
         with:
           token: ${{ github.token }}
 
-      # Installs, tests and audits each formula the pull request changes. No
-      # auto-update inside it: setup-homebrew has updated already, and an update
-      # mid-run printed "Fetching tyldra/homebrew-tools..." into the JSON that
-      # test-bot reads from brew livecheck, which failed keynook 0.8.0's pull
-      # request (#78) after the install had passed.
-      - run: brew test-bot --only-formulae --skip-dependents
+      # Installs, tests and audits each formula the pull request changes.
+      # setup-homebrew has updated Homebrew already, so nothing updates mid-run.
+      # test-bot's own livecheck step parses brew livecheck's stdout and stderr
+      # together as JSON, so one progress line ("Fetching ...") fails it before
+      # livecheck has judged anything, as on keynook 0.8.0's pull request (#78)
+      # after the install and test had passed. The next step runs livecheck
+      # itself instead.
+      - run: brew test-bot --only-formulae --skip-dependents --skip-livecheck
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
+
+      # Whether each formula's livecheck finds the newest release, with its
+      # messages in the log; it fails on a livecheck error.
+      - name: Livecheck
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: brew livecheck --tap tyldra/tools --formula --full-name
 
   workflows:
     name: workflows
