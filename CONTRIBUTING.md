@@ -16,10 +16,13 @@ To change one, edit the script that prints it in the tool's repository,
 `scripts/cask.sh` or `scripts/formula.sh`; the next release brings the change
 here. Never edit the URL or SHA-256 by hand.
 
-Any tyldra tool, CLI or app, gets here the same way: its release writes its
-formula or cask and calls the shared `distribute` workflow in
-[tyldra/.github](https://github.com/tyldra/.github), whose README lists what
-a new tool needs. A tool with its own uninstall also gets `tests/<name>.sh`
+Any tyldra tool, CLI or app, gets here the same way: a `homebrew` job in its
+own release writes its formula or cask and opens the pull request through the
+tyldra-release app. Copy the job from
+[tyldra/keynook](https://github.com/tyldra/keynook)'s release (a formula) or
+[tyldra/chargectl](https://github.com/tyldra/chargectl)'s (a cask), and give
+the tool's repository the organization's `TAP_APP_CLIENT_ID` variable and
+`TAP_APP_PRIVATE_KEY` secret. A tool with its own uninstall also gets `tests/<name>.sh`
 here: the `install` job runs it after installing the formula, and it must
 show that the uninstall leaves no Homebrew record, program, cached download
 or, with nothing else from the tap installed, tap.
