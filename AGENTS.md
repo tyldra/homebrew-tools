@@ -53,8 +53,6 @@ claims beyond what was verified. Grade claims `verified`, `tested` or
 
 ## Skills
 
-Before acting, load from the global `~/.agents/skills/`: `git` for any Git
-command, `github` for pull requests, CI and releases, `code-review` to review
-a change, `open-source-repo` for public-repository hygiene and CI workflows,
-`engineering-judgment` for script or formula changes, `agents-md` for this
-file, and `unslop` for anything people read.
+Before changing a formula, a cask or a workflow, load `engineering-judgment`
+from `~/.agents/skills/`; to review a change, `code-review`. Everyday
+skills (Git, GitHub, CI, writing, this file) come from your own setup.
