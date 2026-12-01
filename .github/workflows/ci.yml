@@ -161,8 +161,11 @@ jobs:
       # keynook uninstall removes Keynook itself, with brew uninstall when
       # Homebrew installed it. Keynook's own release test installs from its
       # archive, so this is where that path runs: install the formula, run the
-      # command, and check Homebrew's record, the program and the cached
-      # download are gone. The runner has no keys or setup of its own to lose.
+      # command, and check Homebrew's record, the program, the cached download
+      # and the tap (nothing else from it is installed) are gone. The runner has
+      # no keys or setup of its own to lose. The tap is setup-homebrew's
+      # checkout of this pull request, which its post step cleans up, so a
+      # copy goes back once the checks are done.
       - name: Uninstall keynook with its own command
         env:
           GH_TOKEN: ${{ github.token }}
@@ -175,6 +178,9 @@ jobs:
             exit 0
           fi
           brew install tyldra/tools/keynook
+          tap_dir="$(brew --repository tyldra/tools)"
+          saved_tap="$RUNNER_TEMP/tap"
+          cp -a "$tap_dir" "$saved_tap"
           keynook="$(brew --prefix)/bin/keynook"
           "$keynook" --version
           "$keynook" uninstall --yes
@@ -190,7 +196,13 @@ jobs:
             echo "::error::Homebrew's cached download of keynook is still there."
             exit 1
           fi
-          echo "keynook uninstall removed the formula, the program and the cached download."
+          if brew tap | grep -qx tyldra/tools; then
+            echo "::error::The tyldra/tools tap is still added after keynook uninstall."
+            exit 1
+          fi
+          echo "keynook uninstall removed the formula, the program, the cached download and the tap."
+          mkdir -p "$(dirname "$tap_dir")"
+          mv "$saved_tap" "$tap_dir"
 
   workflows:
     name: workflows
