@@ -17,17 +17,21 @@ keynook="${prefix}/bin/keynook"
 "${keynook}" --version
 "${keynook}" uninstall --yes
 
-if brew list --formula keynook >/dev/null 2>&1; then
+if brew list --formula keynook >/dev/null 2>&1
+then
   fail "Homebrew still lists keynook"
 fi
-if [[ -e "${keynook}" ]]; then
+if [[ -e "${keynook}" ]]
+then
   fail "${keynook} is still there"
 fi
-if compgen -G "${cache}/downloads/*keynook*" >/dev/null; then
+if compgen -G "${cache}/downloads/*keynook*" >/dev/null
+then
   fail "Homebrew's cached download of keynook is still there"
 fi
 taps="$(brew tap)"
-if grep -qx tyldra/tools <<<"${taps}"; then
+if grep -qx tyldra/tools <<<"${taps}"
+then
   fail "the tyldra/tools tap is still added"
 fi
 echo "keynook uninstall removed the formula, the program, the cached download and the tap."
