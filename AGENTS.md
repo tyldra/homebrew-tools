@@ -7,7 +7,7 @@
 The Homebrew tap for tyldra's tools: `brew install
 tyldra/tools/<name>`. It holds the `chargectl` cask, a menu bar app
 for battery charge limits on Apple Silicon MacBooks, and the `keynook`
-formula, a command-line API key manager backed by the system's secret store, for macOS and Linux. Their
+formula, a command-line API key manager backed by the login Keychain. Their
 sources live in `github.com/tyldra/chargectl` and `github.com/tyldra/keynook`. The tap accepts no outside issues or
 pull requests; `CONTRIBUTING.md` says so and holds the maintainer workflow.
 
