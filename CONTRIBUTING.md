@@ -41,8 +41,11 @@ is not re-run.
 
 Every change lands by pull request, squash-merged with the pull request
 title as the commit subject. Dependabot's weekly pull request for the
-workflow actions is merged by `dependabot-auto-merge`, which runs hourly,
-once `check` passes. Subjects use
+workflow actions' minor and patch updates is merged by
+`dependabot-auto-merge`, which runs hourly, once `check` passes. A major
+update doesn't merge by itself: the workflow opens a draft pull request on
+`deps/major/…` from the same commit, for the changes it needs, and
+Dependabot's own pull request closes when that one merges. Subjects use
 `type(scope): summary`, such as `feat(chargectl): update to 0.2.0`: lowercase,
 imperative, no trailing period, the scope being the cask's or formula's
 name, left out for changes to the tap itself.
