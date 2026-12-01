@@ -63,7 +63,7 @@ jobs:
           if [[ ! $base =~ ^[0-9a-f]{40}$ ]]; then base=""; fi
           changed() { [ -z "$base" ] || ! git diff --quiet "$base" HEAD -- "$@"; }
           # This file counts for formulas too, so a change to the install job runs it.
-          if changed Formula tests .github/workflows/ci.yml; then formulas=true; else formulas=false; fi
+          if changed Formula .github/workflows/ci.yml; then formulas=true; else formulas=false; fi
           if changed .github; then workflows=true; else workflows=false; fi
           echo "formulas=$formulas" >> "$GITHUB_OUTPUT"
           echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
@@ -158,46 +158,51 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: brew livecheck --tap tyldra/tools --formula --full-name
 
-      # A tool with its own uninstall has tests/<name>.sh, which runs after
-      # the formula is installed: it runs the tool's uninstall and checks that
-      # Homebrew's record, the program, the cached download and the tap (when
-      # nothing else from it is installed) are gone. The runner is thrown away,
-      # so the uninstall deleting its keys and settings is harmless. The tap
-      # is setup-homebrew's checkout of this pull request, which its post step
-      # cleans up, so a copy goes back after each test. Runs for each changed
-      # formula, or every formula with a test when this workflow or a test
-      # changes.
-      - name: Run each formula's uninstall test
+      # keynook uninstall removes Keynook itself, with brew uninstall when
+      # Homebrew installed it. Keynook's own release test installs from its
+      # archive, so this is where that path runs: install the formula, run the
+      # command, and check Homebrew's record, the program, the cached download
+      # and the tap (nothing else from it is installed) are gone. The runner has
+      # no keys or setup of its own to lose. The tap is setup-homebrew's
+      # checkout of this pull request, which its post step cleans up, so a
+      # copy goes back once the checks are done.
+      - name: Uninstall keynook with its own command
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          tap_dir="$(brew --repository tyldra/tools)"
           changed=$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only)
-          if grep -qx -e .github/workflows/ci.yml -e 'tests/.*' <<<"$changed"; then
-            names=()
-            for test in "$tap_dir"/tests/*.sh; do
-              [ -e "$test" ] && names+=("$(basename "$test" .sh)")
-            done
-          else
-            mapfile -t names < <(sed -n 's|^Formula/\([^/]*\)\.rb$|\1|p' <<<"$changed")
+          if ! grep -qx -e Formula/keynook.rb -e .github/workflows/ci.yml <<<"$changed"; then
+            echo "Neither the keynook formula nor this workflow changed."
+            exit 0
           fi
-          tests="$RUNNER_TEMP/tests"
-          cp -R "$tap_dir/tests" "$tests" 2>/dev/null || mkdir -p "$tests"
-          for name in "${names[@]}"; do
-            if [ ! -f "$tests/$name.sh" ]; then
-              echo "$name has no tests/$name.sh."
-              continue
-            fi
-            saved_tap="$RUNNER_TEMP/tap-$name"
-            cp -a "$tap_dir" "$saved_tap"
-            brew install "tyldra/tools/$name"
-            bash "$tests/$name.sh"
-            rm -rf "$tap_dir"
-            mkdir -p "$(dirname "$tap_dir")"
-            mv "$saved_tap" "$tap_dir"
-          done
+          brew install tyldra/tools/keynook
+          tap_dir="$(brew --repository tyldra/tools)"
+          saved_tap="$RUNNER_TEMP/tap"
+          cp -a "$tap_dir" "$saved_tap"
+          keynook="$(brew --prefix)/bin/keynook"
+          "$keynook" --version
+          "$keynook" uninstall --yes
+          if brew list --formula keynook >/dev/null 2>&1; then
+            echo "::error::Homebrew still lists keynook after keynook uninstall."
+            exit 1
+          fi
+          if [ -e "$keynook" ]; then
+            echo "::error::$keynook is still there after keynook uninstall."
+            exit 1
+          fi
+          if compgen -G "$(brew --cache)/downloads/*keynook*" >/dev/null; then
+            echo "::error::Homebrew's cached download of keynook is still there."
+            exit 1
+          fi
+          if brew tap | grep -qx tyldra/tools; then
+            echo "::error::The tyldra/tools tap is still added after keynook uninstall."
+            exit 1
+          fi
+          echo "keynook uninstall removed the formula, the program, the cached download and the tap."
+          mkdir -p "$(dirname "$tap_dir")"
+          mv "$saved_tap" "$tap_dir"
 
   workflows:
     name: workflows

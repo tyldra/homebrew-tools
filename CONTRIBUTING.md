@@ -16,14 +16,6 @@ To change one, edit the script that prints it in the tool's repository,
 `scripts/cask.sh` or `scripts/formula.sh`; the next release brings the change
 here. Never edit the URL or SHA-256 by hand.
 
-Any tyldra tool, CLI or app, gets here the same way: its release writes its
-formula or cask and calls the shared `distribute` workflow in
-[tyldra/.github](https://github.com/tyldra/.github), whose README lists what
-a new tool needs. A tool with its own uninstall also gets `tests/<name>.sh`
-here: the `install` job runs it after installing the formula, and it must
-show that the uninstall leaves no Homebrew record, program, cached download
-or, with nothing else from the tap installed, tap.
-
 Check a change locally before opening its pull request:
 
 ```sh
