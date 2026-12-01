@@ -158,6 +158,40 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: brew livecheck --tap tyldra/tools --formula --full-name
 
+      # keynook uninstall removes Keynook itself, with brew uninstall when
+      # Homebrew installed it. Keynook's own release test installs from its
+      # archive, so this is where that path runs: install the formula, run the
+      # command, and check Homebrew's record, the program and the cached
+      # download are gone. The runner has no keys or setup of its own to lose.
+      - name: Uninstall keynook with its own command
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          changed=$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only)
+          if ! grep -qx -e Formula/keynook.rb -e .github/workflows/ci.yml <<<"$changed"; then
+            echo "Neither the keynook formula nor this workflow changed."
+            exit 0
+          fi
+          brew install tyldra/tools/keynook
+          keynook="$(brew --prefix)/bin/keynook"
+          "$keynook" --version
+          "$keynook" uninstall --yes
+          if brew list --formula keynook >/dev/null 2>&1; then
+            echo "::error::Homebrew still lists keynook after keynook uninstall."
+            exit 1
+          fi
+          if [ -e "$keynook" ]; then
+            echo "::error::$keynook is still there after keynook uninstall."
+            exit 1
+          fi
+          if compgen -G "$(brew --cache)/downloads/*keynook*" >/dev/null; then
+            echo "::error::Homebrew's cached download of keynook is still there."
+            exit 1
+          fi
+          echo "keynook uninstall removed the formula, the program and the cached download."
+
   workflows:
     name: workflows
     needs: changes
