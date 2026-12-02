@@ -8,7 +8,9 @@ brew install --cask tyldra/tools/chargectl
 ```
 
 Either command adds this tap the first time. After that, `brew upgrade` keeps
-them up to date like anything else from Homebrew.
+`keynook` up to date like anything else from Homebrew. Chargectl updates
+itself, so `brew upgrade` leaves it alone unless you name it; both also say when
+a new version is out.
 
 ## What's here
 

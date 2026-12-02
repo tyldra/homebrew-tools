@@ -49,11 +49,13 @@ brew untap tyldra/tools
 
 CI runs on Linux except for one leg of one job. `syntax` runs `brew
 test-bot --only-tap-syntax` (style, readall and audit on every cask and
-formula). `install` installs and tests each formula a pull request changes,
+formula). `provenance` downloads what each formula and cask names when one
+changes, and requires the SHA-256 it names and GitHub's attestation that the
+tool's own release workflow built it from that version's tag. `install` installs and tests each formula a pull request changes,
 on macOS and on Linux, and runs its `tests/<name>.sh`; on Linux, a formula that
 requires macOS is skipped. A pull request that changes no formula, test or
 `ci.yml` starts no Mac. `workflows` runs actionlint and zizmor when `.github` changes,
-`changes` decides which of those two run, and `check` passes only when every
+`changes` decides which of those three run, and `check` passes only when every
 job passed or was rightly skipped. The `main` ruleset requires `check`.
 When a `ci` run fails, `ci-retry` waits five minutes and re-runs its failed
 jobs once, so a download that times out does not block a release. A second
