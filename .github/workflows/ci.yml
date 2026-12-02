@@ -1,7 +1,10 @@
 # Answers: does every formula and cask pass Homebrew's checks, and do the workflows?
-# Five jobs:
-#   changes    what the pull request or push changed: formulas, workflows
+# Six jobs:
+#   changes    what the pull request or push changed: formulas, downloads, workflows
 #   syntax     brew style, readall and audit on every formula and cask, on Linux
+#   provenance every download a formula or cask names has the SHA-256 it names, and
+#              GitHub's attestation that its own repository's release workflow
+#              built it from that version's tag; when one of them changes
 #   install    on a pull request that changes a formula (or this file), installs
 #              and tests each changed formula on macOS and on Linux; nothing
 #              else starts a Mac
@@ -39,6 +42,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       formulas: ${{ steps.diff.outputs.formulas }}
+      downloads: ${{ steps.diff.outputs.downloads }}
       workflows: ${{ steps.diff.outputs.workflows }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,8 +69,12 @@ jobs:
           # This file counts for formulas too, so a change to the install job runs it.
           if changed Formula tests .github/workflows/ci.yml; then formulas=true; else formulas=false; fi
           if changed .github; then workflows=true; else workflows=false; fi
-          echo "formulas=$formulas" >> "$GITHUB_OUTPUT"
-          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
+          if changed Formula Casks .github/workflows/ci.yml; then downloads=true; else downloads=false; fi
+          {
+            echo "formulas=$formulas"
+            echo "downloads=$downloads"
+            echo "workflows=$workflows"
+          } >> "$GITHUB_OUTPUT"
 
   # From the workflow `brew tap-new` writes, without bottles or setup: the
   # formulas install release binaries, so there is nothing to build. Style,
@@ -112,6 +120,49 @@ jobs:
         with:
           path: ${{ steps.set-up-homebrew.outputs.gems-path }}
           key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
+
+  # The pull request comes from a release workflow, so this is the check that
+  # stands between a tampered release page, or a wrong file, and everyone who
+  # runs brew upgrade. It reads the addresses and checksums as text: running
+  # the files' Ruby is the install job's work.
+  provenance:
+    name: provenance
+    needs: changes
+    if: needs.changes.outputs.downloads == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      attestations: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check every download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pattern='^https://github\.com/(tyldra/([a-z]+))/releases/download/(v[0-9.]+)/([A-Za-z0-9_.-]+)$'
+          for file in Formula/*.rb Casks/*.rb; do
+            version=$(sed -nE 's/^  version "([0-9.]+)"$/\1/p' "$file")
+            urls=$(sed -nE 's/^ *url "([^"]+)".*/\1/p' "$file" | sed "s/#{version}/$version/g")
+            sums=$(sed -nE 's/^ *sha256 "([0-9a-f]{64})".*/\1/p' "$file" | sort)
+            [ -n "$urls" ]
+            got=""
+            while read -r url; do
+              [[ $url =~ $pattern ]]
+              repository=${BASH_REMATCH[1]} name=${BASH_REMATCH[2]} tag=${BASH_REMATCH[3]} archive=${BASH_REMATCH[4]}
+              # A tool's file downloads only from that tool's repository.
+              [ "$name" = "$(basename "$file" .rb)" ]
+              curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "$url"
+              got+="$(sha256sum "$RUNNER_TEMP/$archive" | cut -d' ' -f1)"$'\n'
+              gh attestation verify "$RUNNER_TEMP/$archive" --repo "$repository" \
+                --source-ref "refs/tags/$tag" --signer-workflow "$repository/.github/workflows/release.yml"
+            done <<<"$urls"
+            # As many checksums as downloads, and the same ones.
+            [ "$(printf %s "$got" | sort)" = "$sums" ]
+          done
 
   # Installs and tests each changed formula on each system it supports. On
   # Linux, test-bot skips a formula that requires macOS and still reports
@@ -261,12 +312,12 @@ jobs:
           zizmor --offline --min-severity low .github/workflows
 
   # A skipped job does not fail a required check, so this one looks at every
-  # result. changes and syntax always run; install and workflows may be skipped
+  # result. changes and syntax always run; the others may be skipped
   # when nothing they check changed, which only a successful changes job decides.
   check:
     name: check
     if: always()
-    needs: [changes, syntax, install, workflows]
+    needs: [changes, syntax, provenance, install, workflows]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -274,13 +325,14 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           SYNTAX: ${{ needs.syntax.result }}
+          PROVENANCE: ${{ needs.provenance.result }}
           INSTALL: ${{ needs.install.result }}
           WORKFLOWS: ${{ needs.workflows.result }}
         run: |
-          echo "changes=$CHANGES syntax=$SYNTAX install=$INSTALL workflows=$WORKFLOWS"
+          echo "changes=$CHANGES syntax=$SYNTAX provenance=$PROVENANCE install=$INSTALL workflows=$WORKFLOWS"
           [ "$CHANGES" = success ]
           [ "$SYNTAX" = success ]
-          for result in "$INSTALL" "$WORKFLOWS"; do
+          for result in "$PROVENANCE" "$INSTALL" "$WORKFLOWS"; do
             case "$result" in
               success | skipped) ;;
               *) exit 1 ;;

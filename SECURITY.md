@@ -24,7 +24,8 @@ Each formula names a release archive by URL and SHA-256. Homebrew refuses a
 download whose checksum differs, so a changed archive cannot install. The
 checksum in the formula comes from the release workflow of the tool's own
 repository, which also attests the archive: `gh attestation verify
-<archive> --repo tyldra/chargectl` shows where it was built.
+<archive> --repo tyldra/chargectl` shows where it was built. CI refuses a
+formula or cask whose archives lack that attestation for their version's tag.
 
 ## Repository automation
 
