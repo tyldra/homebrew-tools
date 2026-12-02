@@ -14,7 +14,7 @@ them up to date like anything else from Homebrew.
 
 | Name | Kind | What it is |
 | --- | --- | --- |
-| `keynook` | Formula | API key manager for the Mac terminal, backed by the login Keychain. [tyldra/keynook](https://github.com/tyldra/keynook) |
+| `keynook` | Formula | API key manager for the terminal on macOS and Linux, backed by the system's secret store. [tyldra/keynook](https://github.com/tyldra/keynook) |
 | `chargectl` | Cask | Battery charge limits for Apple Silicon MacBooks, from the menu bar. [tyldra/chargectl](https://github.com/tyldra/chargectl) |
 
 Command-line tools are formulas and apps are casks, so `keynook` installs
