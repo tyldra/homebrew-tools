@@ -33,6 +33,7 @@ Any tyldra tool, command line or app, gets here the same way:
    Homebrew's record, the cached download and this tap. A cask is installed
    and uninstalled by its own release's tests, so a cask update starts no Mac
    here.
+4. A row in `README.md`, under Catalog, once its first release is here.
 
 ### Checking a change
 
