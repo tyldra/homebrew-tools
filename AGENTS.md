@@ -32,7 +32,7 @@ Visibility public, collaboration off, kind other (a Homebrew tap).
 
 | Question | Owner |
 | --- | --- |
-| How do people install from the tap? | `README.md` |
+| What is in the tap? | `README.md`, the catalog; install steps are in each tool's own README |
 | How does a change land? | `CONTRIBUTING.md` |
 | How are security problems reported? | `SECURITY.md` |
 | What does CI check? | `.github/workflows/ci.yml` |
