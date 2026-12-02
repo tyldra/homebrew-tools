@@ -6,7 +6,8 @@
 # settings is harmless; never run this on a computer of your own.
 set -euo pipefail
 
-fail() {
+fail()
+{
   echo "::error::tests/keynook.sh: $*"
   exit 1
 }
