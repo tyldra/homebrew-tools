@@ -8,30 +8,51 @@ privately as described in [SECURITY.md](SECURITY.md).
 
 ## For maintainers
 
-Each release of a tool opens a pull request here that writes its file and
-merges it once CI passes: `Casks/chargectl.rb` from
-[tyldra/chargectl](https://github.com/tyldra/chargectl), and
-`Formula/keynook.rb` from [tyldra/keynook](https://github.com/tyldra/keynook).
-To change one, edit the script that prints it in the tool's repository,
-`scripts/cask.sh` or `scripts/formula.sh`; the next release brings the change
-here. Never edit the URL or SHA-256 by hand.
+Each release of a tool that ships here opens a pull request that writes its
+file and merges it once CI passes: a cask for an app, such as
+`Casks/chargectl.rb` from [tyldra/chargectl](https://github.com/tyldra/chargectl),
+or a formula for a command-line tool, such as `Formula/keynook.rb` from
+[tyldra/keynook](https://github.com/tyldra/keynook). To change one, edit the
+script that prints it in the tool's repository, `scripts/cask.sh` or
+`scripts/formula.sh`; the next release brings the change here. Never edit the
+URL or SHA-256 by hand.
 
-Check a change locally before opening its pull request:
+### Adding a tool
+
+Any tyldra tool, command line or app, gets here the same way:
+
+1. Its release attaches its archives (a macOS app's `.zip` or `.dmg`; a
+   command-line tool's for macOS, and for Linux when it runs there) with a
+   build provenance attestation.
+2. A script in its repository prints the formula or cask, and a `homebrew` job
+   in its release opens the pull request through the tyldra-release app, with
+   the organization's `TAP_APP_CLIENT_ID` variable and `TAP_APP_PRIVATE_KEY`
+   secret. Copy both from keynook (a formula) or chargectl (a cask).
+3. A formula whose tool has its own uninstall also gets `tests/<name>.sh`
+   here, which CI runs after installing it: it must remove the program,
+   Homebrew's record, the cached download and this tap. A cask is installed
+   and uninstalled by its own release's tests, so a cask update starts no Mac
+   here.
+
+### Checking a change
+
+Locally, before opening its pull request:
 
 ```sh
 brew tap tyldra/tools "$PWD"
 brew style tyldra/tools
 brew audit --strict --online --tap tyldra/tools
-brew install --cask tyldra/tools/chargectl
-brew install tyldra/tools/keynook
+brew install --cask tyldra/tools/<app>
+brew install tyldra/tools/<tool>
 brew untap tyldra/tools
 ```
 
 CI runs on Linux except for one leg of one job. `syntax` runs `brew
 test-bot --only-tap-syntax` (style, readall and audit on every cask and
 formula). `install` installs and tests each formula a pull request changes,
-on macOS and on Linux; on Linux, test-bot skips a formula that requires macOS.
-A pull request that changes no formula starts no Mac. `workflows` runs actionlint and zizmor when `.github` changes,
+on macOS and on Linux, and runs its `tests/<name>.sh`; on Linux, a formula that
+requires macOS is skipped. A pull request that changes no formula, test or
+`ci.yml` starts no Mac. `workflows` runs actionlint and zizmor when `.github` changes,
 `changes` decides which of those two run, and `check` passes only when every
 job passed or was rightly skipped. The `main` ruleset requires `check`.
 When a `ci` run fails, `ci-retry` waits five minutes and re-runs its failed
