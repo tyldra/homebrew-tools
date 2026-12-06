@@ -25,9 +25,12 @@ Any tyldra tool, command line or app, gets here the same way:
    command-line tool's for macOS, and for Linux when it runs there) with a
    build provenance attestation.
 2. A script in its repository prints the formula or cask, and a `homebrew` job
-   in its release opens the pull request through the tyldra-release app, with
-   the organization's `TAP_APP_CLIENT_ID` variable and `TAP_APP_PRIVATE_KEY`
-   secret. Copy both from keynook (a formula) or chargectl (a cask).
+   in its release opens the pull request through the tyldra-release app. The
+   app's `TAP_APP_PRIVATE_KEY` secret and `TAP_APP_CLIENT_ID` variable sit in
+   the tool's `release` environment, which only `v*` tags can use; never in an
+   organization or repository secret, which every branch's jobs can read. Copy
+   the job from keynook (a formula) or chargectl (a cask). The tap itself holds
+   no secrets.
 3. A formula whose tool has its own uninstall also gets `tests/<name>.sh`
    here, which CI runs after installing it: it must remove the program,
    Homebrew's record, the cached download and this tap. A cask is installed
