@@ -25,15 +25,32 @@ Any tyldra tool, command line or app, gets here the same way:
    command-line tool's for macOS, and for Linux when it runs there) with a
    build provenance attestation.
 2. A script in its repository prints the formula or cask, and a `homebrew` job
-   in its release opens the pull request through the tyldra-release app, with
-   the organization's `TAP_APP_CLIENT_ID` variable and `TAP_APP_PRIVATE_KEY`
-   secret. Copy both from keynook (a formula) or chargectl (a cask).
+   in its release opens the pull request through the tyldra-release app. The
+   app's `TAP_APP_PRIVATE_KEY` secret and `TAP_APP_CLIENT_ID` variable sit in
+   the tool's `release` environment, which only `v*` tags can use; never in an
+   organization or repository secret, which every branch's jobs can read. Copy
+   the job from keynook (a formula) or chargectl (a cask). The tap itself holds
+   no secrets.
 3. A formula whose tool has its own uninstall also gets `tests/<name>.sh`
    here, which CI runs after installing it: it must remove the program,
    Homebrew's record, the cached download and this tap. A cask is installed
    and uninstalled by its own release's tests, so a cask update starts no Mac
    here.
 4. A row in `README.md`, under Catalog, once its first release is here.
+
+### Files only maintainers change
+
+Only the maintainers in [`.github/MAINTAINERS`](.github/MAINTAINERS)
+change these. A pull request from anyone else that touches one fails the
+`protected-files` check in `.github/workflows/pull-requests.yml`:
+
+- `.github/`: workflows, Dependabot and MAINTAINERS (Dependabot may update
+  action pins in workflow files while every commit is its own signed one)
+- `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md` and other policy files
+- `AGENTS.md` and other agent instruction or settings files
+
+Formulas, casks and `tests/` stay open: the tools' release pull requests
+change them.
 
 ### Checking a change
 
@@ -66,10 +83,11 @@ is not re-run.
 Every change lands by pull request, squash-merged with the pull request
 title as the commit subject. Dependabot's weekly pull request for the
 workflow actions' minor and patch updates is merged by
-`dependabot-auto-merge`, which runs hourly, once `check` passes. A major
-update doesn't merge by itself: the workflow opens a draft pull request on
-`deps/major/…` from the same commit, for the changes it needs, and
-Dependabot's own pull request closes when that one merges. Subjects use
+`dependabot-auto-merge`, which runs hourly, once `check` passes and only
+while the pull request is a single signed Dependabot commit. A major update
+doesn't merge by itself: the workflow comments on it once and leaves it to a
+maintainer, who merges it, or opens their own pull request from its commit
+when the update needs other changes. Subjects use
 `type(scope): summary`, such as `feat(chargectl): update to 0.2.0`: lowercase,
 imperative, no trailing period, the scope being the cask's or formula's
 name, left out for changes to the tap itself.
