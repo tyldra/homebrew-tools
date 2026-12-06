@@ -38,6 +38,20 @@ Any tyldra tool, command line or app, gets here the same way:
    here.
 4. A row in `README.md`, under Catalog, once its first release is here.
 
+### Files only maintainers change
+
+Only the maintainers in [`.github/MAINTAINERS`](.github/MAINTAINERS)
+change these. A pull request from anyone else that touches one fails the
+`protected-files` check in `.github/workflows/pull-requests.yml`:
+
+- `.github/`: workflows, Dependabot and MAINTAINERS (Dependabot may update
+  action pins in workflow files while every commit is its own signed one)
+- `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md` and other policy files
+- `AGENTS.md` and other agent instruction or settings files
+
+Formulas, casks and `tests/` stay open: the tools' release pull requests
+change them.
+
 ### Checking a change
 
 Locally, before opening its pull request:
