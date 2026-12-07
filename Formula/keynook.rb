@@ -3,8 +3,8 @@
 class Keynook < Formula
   desc "API key manager for the terminal, backed by the system's secret store"
   homepage "https://github.com/tyldra/keynook"
-  url "https://github.com/tyldra/keynook/releases/download/v0.10.0/keynook-0.10.0-macos.tar.gz"
-  sha256 "9d58ce6de503de06e166a05c8a8829b99ab29ae9d085c5b92fdd6aea3b39a7f2"
+  url "https://github.com/tyldra/keynook/releases/download/v1.0.0/keynook-1.0.0-macos.tar.gz"
+  sha256 "b1b4152d5614cfcec968f84476189b8705adfb641efb42762e617ded29e72ea2"
   license "Apache-2.0"
 
   livecheck do
@@ -20,12 +20,12 @@ class Keynook < Formula
   # architecture.
   on_linux do
     on_intel do
-      url "https://github.com/tyldra/keynook/releases/download/v0.10.0/keynook-0.10.0-linux-x86_64.tar.gz"
-      sha256 "c967575c085d3b15180e69ca19eeeea54804ed80b93b1dc8d62e4474f9fa4ce3"
+      url "https://github.com/tyldra/keynook/releases/download/v1.0.0/keynook-1.0.0-linux-x86_64.tar.gz"
+      sha256 "472aa5f3a01aa02ab8f4698d20cdb223cddfd464e69a885c1ba0f6e13e0061a3"
     end
     on_arm do
-      url "https://github.com/tyldra/keynook/releases/download/v0.10.0/keynook-0.10.0-linux-aarch64.tar.gz"
-      sha256 "01b71951bf77dadd8dc95408368eda8aabbf0c0a4afe2b3e81ed6f4d7ca057ea"
+      url "https://github.com/tyldra/keynook/releases/download/v1.0.0/keynook-1.0.0-linux-aarch64.tar.gz"
+      sha256 "b3ffd4a7275750ade40103ecca65217177932d37ee1836ecdb64e2d4ed3bf42c"
     end
   end
 
@@ -39,12 +39,11 @@ class Keynook < Formula
 
   def caveats
     <<~EOS
-      Run keynook to finish: it offers to connect your terminals and apps.
-      (keynook setup does the same without the full-screen view.)
+      Start a program with its project's keys: keynook run -- <command>
+      Teach your coding agents to do the same: keynook setup
 
       To remove Keynook and everything it added, keys included, run
-      keynook uninstall rather than brew uninstall. keynook export keys.env
-      saves your keys first.
+      keynook uninstall rather than brew uninstall.
     EOS
   end
 
