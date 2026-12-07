@@ -3,8 +3,8 @@
 class Keynook < Formula
   desc "API key manager for the terminal, backed by the system's secret store"
   homepage "https://github.com/tyldra/keynook"
-  url "https://github.com/tyldra/keynook/releases/download/v1.0.0/keynook-1.0.0-macos.tar.gz"
-  sha256 "b1b4152d5614cfcec968f84476189b8705adfb641efb42762e617ded29e72ea2"
+  url "https://github.com/tyldra/keynook/releases/download/v1.1.0/keynook-1.1.0-macos.tar.gz"
+  sha256 "21cc44cc666ba47192469ce72f6b0597342dd7cc529a965ad244a92021b2abe9"
   license "Apache-2.0"
 
   livecheck do
@@ -20,12 +20,12 @@ class Keynook < Formula
   # architecture.
   on_linux do
     on_intel do
-      url "https://github.com/tyldra/keynook/releases/download/v1.0.0/keynook-1.0.0-linux-x86_64.tar.gz"
-      sha256 "472aa5f3a01aa02ab8f4698d20cdb223cddfd464e69a885c1ba0f6e13e0061a3"
+      url "https://github.com/tyldra/keynook/releases/download/v1.1.0/keynook-1.1.0-linux-x86_64.tar.gz"
+      sha256 "ec62f0c2675569f11fe9d7dcf451d9cba5d88b3ed1e8cb4baf96a34c272c9a86"
     end
     on_arm do
-      url "https://github.com/tyldra/keynook/releases/download/v1.0.0/keynook-1.0.0-linux-aarch64.tar.gz"
-      sha256 "b3ffd4a7275750ade40103ecca65217177932d37ee1836ecdb64e2d4ed3bf42c"
+      url "https://github.com/tyldra/keynook/releases/download/v1.1.0/keynook-1.1.0-linux-aarch64.tar.gz"
+      sha256 "068421955f0d580b6ced31ab56392a8646ff8369241fd005240cf929dded768e"
     end
   end
 
