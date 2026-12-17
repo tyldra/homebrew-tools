@@ -1,6 +1,4 @@
-# Agent guidance
-
-> How should an agent work in this repository?
+# AGENTS.md
 
 The user's instructions in the conversation override this file.
 
@@ -33,6 +31,10 @@ this tap is the Homebrew channel of each tool listed in `README.md`.
   keynook.
 
 ## Commands
+
+CI runs all of these. Run them locally only when the user asks: tapping and
+untapping change this Mac's Homebrew, and `brew untap tyldra/tools` would remove
+the user's own installed tap.
 
 | Purpose | Command |
 | --- | --- |
@@ -72,21 +74,15 @@ it uninstalls the tool and deletes its data.
 - `ci-retry` stays: it re-runs a failed CI run's jobs once, so a download
   that times out does not block a release. A second failure stays red.
 
-## Commits and writing
+## Writing
 
-Subjects use `type(scope): summary` as `CONTRIBUTING.md` describes. No AI
-attribution in commits, pull requests or issues: no `Co-authored-by` or
-`Assisted-by` naming Claude, Cursor, Copilot or any model, and no
-"Generated with" lines; strip any a tool adds. Commits, pushes of a work
-branch and pull requests need the user's request, in the conversation or
-in standing instructions such as an automatic mode. Tags, releases,
-rewriting history, deleting branches and changing GitHub settings need a
-request in the conversation. Documents are plain and specific:
-sentence-case headings, no em dashes, no badges or emoji, no claims beyond
-what was verified. Grade claims `verified`, `tested` or `untested`.
+Documents are plain and specific: sentence-case headings, no em dashes, no
+badges or emoji, no claims beyond what was verified. Grade claims `verified`,
+`tested` or `untested`.
 
 ## Skills
 
-Before changing a formula, a cask or a workflow, load `engineering-judgment`
-if your setup has it; to review a change, `code-review`. Everyday
-skills (Git, GitHub, CI, writing, this file) come from your own setup.
+The global skill router applies. Also here:
+- A cask or formula version, URL or hash change is a release: load `release`.
+
+Git, GitHub, releases and attribution: the user's global policy.
