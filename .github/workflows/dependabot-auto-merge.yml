@@ -29,7 +29,7 @@
 # workflow_run triggers, never runs on anyone else's pull request, and zizmor
 # accepts it. A merge by GITHUB_TOKEN starts no push workflows on main; the
 # next push runs them.
-name: dependabot-auto-merge
+name: Dependabot auto-merge
 
 on:
   schedule:
@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
   merge:
-    name: merge
+    name: Merge passing updates
     if: github.repository == 'tyldra/homebrew-tools'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

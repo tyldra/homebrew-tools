@@ -19,7 +19,7 @@
 # requests. Until an Actions policy allows pull_request_target for this file,
 # GitHub blocks the run and the check does not report; the ruleset requires it
 # only once it has reported.
-name: pull-requests
+name: Pull request rules
 
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout; reads API metadata and default-branch config only

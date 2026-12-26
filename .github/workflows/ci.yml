@@ -12,7 +12,7 @@
 #   workflows  actionlint and zizmor, when .github changes, and on manual runs
 #   check      passes only when every job passed or was rightly skipped; the main
 #              ruleset requires it
-name: ci
+name: CI
 
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
   # lints the workflows. An unknown diff (a manual run, a push whose base is
   # gone) counts as everything changed.
   changes:
-    name: changes
+    name: Detect changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -106,7 +106,7 @@ jobs:
   # readall and audit need no Mac: a trial run on Ubuntu (#75) gave the same
   # results as macOS for every formula and cask.
   syntax:
-    name: syntax
+    name: Check formulas and casks
     needs: changes
     # Blacksmith's Linux lacks Homebrew and installs it for minutes, so this waits for GitHub.
     runs-on: ubuntu-24.04
@@ -153,7 +153,7 @@ jobs:
   # runs brew upgrade. It reads the addresses and checksums as text: running
   # the files' Ruby is the install job's work.
   provenance:
-    name: provenance
+    name: Verify downloads
     needs: changes
     if: needs.changes.outputs.downloads == 'true'
     runs-on: >-
@@ -199,7 +199,7 @@ jobs:
   # has from its first release with Linux archives. Runs only on a pull
   # request that changes a formula or this file.
   install:
-    name: install ${{ matrix.runner == 'xcode-27' && 'macOS' || 'Linux' }}
+    name: Test install on ${{ matrix.runner == 'xcode-27' && 'macOS' || 'Linux' }}
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.formulas == 'true'
     strategy:
@@ -293,7 +293,7 @@ jobs:
   # GitHub sometimes has no free runner for many minutes. After one minute this moves the run's
   # unfinished jobs to Blacksmith (spare-runners.yml), only for the maintainer's own pull requests.
   waiting:
-    name: waiting
+    name: Watch for waiting jobs
     needs: changes
     if: github.run_attempt == 1 && needs.changes.outputs.mine == 'true'
     runs-on: ubuntu-24.04
@@ -316,7 +316,7 @@ jobs:
           gh workflow run spare-runners.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f run="$RUN"
 
   workflows:
-    name: workflows
+    name: Check workflows
     needs: changes
     if: needs.changes.outputs.workflows == 'true'
     runs-on: >-
