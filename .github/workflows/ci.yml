@@ -107,7 +107,10 @@ jobs:
   # results as macOS for every formula and cask.
   syntax:
     name: syntax
-    runs-on: ubuntu-24.04
+    needs: changes
+    runs-on: >-
+      ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]'
+      && needs.changes.outputs.mine == 'true' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     permissions:
       actions: read
@@ -154,7 +157,9 @@ jobs:
     name: provenance
     needs: changes
     if: needs.changes.outputs.downloads == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]'
+      && needs.changes.outputs.mine == 'true' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:
       attestations: read
@@ -207,7 +212,7 @@ jobs:
     # runner free (see waiting), or ci-retry.yml started it.
     runs-on: >-
       ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]'
-      && needs.changes.outputs.mine == 'true' && matrix.runner == 'macos-26' && 'blacksmith-6vcpu-macos-26' || matrix.runner }}
+      && needs.changes.outputs.mine == 'true' && (matrix.runner == 'macos-26' && 'blacksmith-6vcpu-macos-26' || 'blacksmith-2vcpu-ubuntu-2404') || matrix.runner }}
     timeout-minutes: 30
     permissions:
       actions: read
@@ -285,18 +290,18 @@ jobs:
             mv "$saved_tap" "$tap_dir"
           done
 
-  # GitHub sometimes has no free Mac for many minutes. After one minute this moves the run's
+  # GitHub sometimes has no free runner for many minutes. After one minute this moves the run's
   # unfinished jobs to Blacksmith (spare-runners.yml), only for the maintainer's own pull requests.
   waiting:
     name: waiting
     needs: changes
-    if: github.run_attempt == 1 && needs.changes.outputs.mine == 'true' && needs.changes.outputs.formulas == 'true'
+    if: github.run_attempt == 1 && needs.changes.outputs.mine == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       actions: write # start spare-runners.yml
     steps:
-      - name: Wait until every Mac and Windows job has a runner
+      - name: Wait until every job has a runner
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.run_id }}
@@ -305,7 +310,7 @@ jobs:
           for _ in $(seq 7); do
             sleep 10
             waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.status == "queued" and any(.labels[]; . == "macos-26"))] | length')
+              --jq '[.jobs[] | select(.status == "queued" and any(.labels[]; test("^(macos-26|ubuntu-24.04)$")))] | length')
             [ "$waiting" -gt 0 ] || exit 0
           done
           gh workflow run spare-runners.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f run="$RUN"
@@ -314,7 +319,9 @@ jobs:
     name: workflows
     needs: changes
     if: needs.changes.outputs.workflows == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]'
+      && needs.changes.outputs.mine == 'true' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     env:
       # Dependabot cannot bump these two; update them by hand.
