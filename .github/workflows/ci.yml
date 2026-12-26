@@ -206,12 +206,13 @@ jobs:
       # One system's failure must not hide the other's.
       fail-fast: false
       matrix:
-        runner: [macos-26, ubuntu-24.04]
+        # xcode-27 is macOS 27.
+        runner: [xcode-27, ubuntu-24.04]
     # The second attempt of the maintainer's own pull request runs on Blacksmith: GitHub had no
     # runner free (see waiting), or ci-retry.yml started it.
     runs-on: >-
       ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]'
-      && needs.changes.outputs.mine == 'true' && matrix.runner == 'macos-26' && 'blacksmith-6vcpu-macos-26' || matrix.runner }}
+      && needs.changes.outputs.mine == 'true' && matrix.runner == 'xcode-27' && 'blacksmith-6vcpu-macos-27' || matrix.runner }}
     timeout-minutes: 30
     permissions:
       actions: read
@@ -309,7 +310,7 @@ jobs:
           for _ in $(seq 7); do
             sleep 10
             waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.status == "queued" and any(.labels[]; test("^(macos-26|ubuntu-24.04)$")))] | length')
+              --jq '[.jobs[] | select(.status == "queued" and any(.labels[]; test("^(xcode-27|ubuntu-24.04)$")))] | length')
             [ "$waiting" -gt 0 ] || exit 0
           done
           gh workflow run spare-runners.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f run="$RUN"
