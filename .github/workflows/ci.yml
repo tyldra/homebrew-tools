@@ -108,9 +108,8 @@ jobs:
   syntax:
     name: syntax
     needs: changes
-    runs-on: >-
-      ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]'
-      && needs.changes.outputs.mine == 'true' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
+    # Blacksmith's Linux lacks Homebrew and installs it for minutes, so this waits for GitHub.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       actions: read
@@ -212,7 +211,7 @@ jobs:
     # runner free (see waiting), or ci-retry.yml started it.
     runs-on: >-
       ${{ github.run_attempt == 2 && github.triggering_actor == 'github-actions[bot]'
-      && needs.changes.outputs.mine == 'true' && (matrix.runner == 'macos-26' && 'blacksmith-6vcpu-macos-26' || 'blacksmith-2vcpu-ubuntu-2404') || matrix.runner }}
+      && needs.changes.outputs.mine == 'true' && matrix.runner == 'macos-26' && 'blacksmith-6vcpu-macos-26' || matrix.runner }}
     timeout-minutes: 30
     permissions:
       actions: read
