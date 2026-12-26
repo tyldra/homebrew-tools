@@ -199,7 +199,7 @@ jobs:
   # has from its first release with Linux archives. Runs only on a pull
   # request that changes a formula or this file.
   install:
-    name: install (${{ matrix.runner }})
+    name: install ${{ matrix.runner == 'xcode-27' && 'macOS' || 'Linux' }}
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.formulas == 'true'
     strategy:
