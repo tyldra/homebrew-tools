@@ -1,7 +1,8 @@
 # Answers: does every formula and cask pass Homebrew's checks, and do the workflows?
 # Seven jobs:
 #   changes    what the pull request or push changed: formulas, downloads, workflows
-#   syntax     brew style, readall and audit on every formula and cask, on Linux
+#   syntax     brew style, readall and audit on every formula and cask, on Linux,
+#              when one of them, a test or this file changes, and weekly
 #   provenance every download a formula or cask names has the SHA-256 it names, and
 #              GitHub's attestation that its own repository's release workflow
 #              built it from that version's tag; when one of them changes
@@ -18,6 +19,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Everything, once a week: a runner image or a download can change without a commit.
+    - cron: "11 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -108,6 +112,7 @@ jobs:
   syntax:
     name: Check formulas and casks
     needs: changes
+    if: needs.changes.outputs.formulas == 'true' || needs.changes.outputs.downloads == 'true'
     # Blacksmith's Linux lacks Homebrew and installs it for minutes, so this waits for GitHub.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -373,7 +378,7 @@ jobs:
           zizmor --offline --min-severity low .github/workflows
 
   # A skipped job does not fail a required check, so this one looks at every
-  # result. changes and syntax always run; the others may be skipped
+  # result. changes always runs; the others may be skipped
   # when nothing they check changed, which only a successful changes job decides.
   check:
     name: check
@@ -392,8 +397,7 @@ jobs:
         run: |
           echo "changes=$CHANGES syntax=$SYNTAX provenance=$PROVENANCE install=$INSTALL workflows=$WORKFLOWS"
           [ "$CHANGES" = success ]
-          [ "$SYNTAX" = success ]
-          for result in "$PROVENANCE" "$INSTALL" "$WORKFLOWS"; do
+          for result in "$SYNTAX" "$PROVENANCE" "$INSTALL" "$WORKFLOWS"; do
             case "$result" in
               success | skipped) ;;
               *) exit 1 ;;
