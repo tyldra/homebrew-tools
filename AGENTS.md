@@ -57,7 +57,7 @@ it uninstalls the tool and deletes its data.
 | How are security problems reported? | `SECURITY.md` |
 | What does CI check? | `.github/workflows/ci.yml` |
 | How do Dependabot's pull requests land? | `.github/workflows/dependabot-auto-merge.yml` merges minor and patch updates hourly once `check` passes, only while the pull request is a single signed Dependabot commit; it comments on a major one and leaves it to a maintainer |
-| What happens when CI fails for an outside reason? | `.github/workflows/ci-retry.yml` re-runs the failed jobs once, after five minutes |
+| What happens when CI fails for an outside reason? | `.github/workflows/ci-retry.yml` re-runs the failed jobs once, after five minutes, and for two hours those that got no machine |
 | Who may change workflows, policy files and this file? | the maintainers in `.github/MAINTAINERS`; `protected-files` in `.github/workflows/pull-requests.yml` fails anyone else's pull request |
 | What must pass before a pull request merges? | the `main` ruleset in GitHub settings: CI's `check` job |
 | Which GitHub settings and rules apply? | GitHub, under Settings; the repository keeps no copy |
@@ -72,7 +72,8 @@ it uninstalls the tool and deletes its data.
   request in the conversation, whatever the automatic mode says. Never arm
   auto-merge on a pull request without that request.
 - `ci-retry` stays: it re-runs a failed CI run's jobs once, so a download
-  that times out does not block a release. A second failure stays red.
+  that times out does not block a release. A second failure stays red. Jobs
+  that got no machine start again for two hours.
 
 ## Writing
 
