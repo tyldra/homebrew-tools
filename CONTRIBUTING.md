@@ -77,7 +77,8 @@ requires macOS is skipped. A pull request that changes no formula, test or
 job passed or was rightly skipped. The `main` ruleset requires `check`.
 When a `ci` run fails, `ci-retry` waits five minutes and re-runs its failed
 jobs once, so a download that times out does not block a release. A second
-failure stays red, and a run that a newer run of the same branch has replaced
+failure stays red. Jobs that GitHub had no machine for start again for two
+hours, and a run that a newer run of the same branch has replaced
 is not re-run.
 
 Every change lands by pull request, squash-merged with the pull request
