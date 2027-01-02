@@ -38,14 +38,16 @@ attested="$(cat "${FIXTURES}/attested/${file##*/}")"
 STUB
 chmod +x "${work}/bin/curl" "${work}/bin/gh"
 
-sha256()
+# digest <file>: puts the SHA-256 of a served file in sum.
+digest()
 {
   if command -v sha256sum >/dev/null
   then
-    sha256sum "$1"
+    sum="$(sha256sum "${work}/served/$1")"
   else
-    shasum -a 256 "$1"
-  fi | cut -d' ' -f1
+    sum="$(shasum -a 256 "${work}/served/$1")"
+  fi
+  sum="${sum%% *}"
 }
 
 # publish <file> <repository> <tag>: serves a file with the attestation that
@@ -94,8 +96,10 @@ mac="${releases}/v1.0.0/sample-1.0.0-macos.tar.gz"
 linux="${releases}/v1.0.0/sample-1.0.0-linux.tar.gz"
 publish sample-1.0.0-macos.tar.gz sample v1.0.0
 publish sample-1.0.0-linux.tar.gz sample v1.0.0
-mac_sum="$(sha256 "${work}/served/sample-1.0.0-macos.tar.gz")"
-linux_sum="$(sha256 "${work}/served/sample-1.0.0-linux.tar.gz")"
+digest sample-1.0.0-macos.tar.gz
+mac_sum="${sum}"
+digest sample-1.0.0-linux.tar.gz
+linux_sum="${sum}"
 matches="every download matches its checksum and its attestation"
 
 formula good-formula "${mac}" "${mac_sum}" "${linux}" "${linux_sum}"
@@ -114,12 +118,13 @@ formula not-a-release https://example.com/sample-1.0.0-macos.tar.gz "${mac_sum}"
 expect not-a-release "is not a tyldra release download" 1
 
 publish other-1.0.0.tar.gz other v1.0.0
-cask wrong-repository https://github.com/tyldra/other/releases/download/v1.0.0/other-1.0.0.tar.gz \
-  "$(sha256 "${work}/served/other-1.0.0.tar.gz")"
+digest other-1.0.0.tar.gz
+cask wrong-repository https://github.com/tyldra/other/releases/download/v1.0.0/other-1.0.0.tar.gz "${sum}"
 expect wrong-repository "downloads from tyldra/other, not tyldra/sample" 1
 
 publish sample-0.9.0.tar.gz sample v0.9.0
-old_sum="$(sha256 "${work}/served/sample-0.9.0.tar.gz")"
+digest sample-0.9.0.tar.gz
+old_sum="${sum}"
 cask cask-at-another-tag "${releases}/v0.9.0/sample-0.9.0.tar.gz" "${old_sum}"
 expect cask-at-another-tag "downloads from v0.9.0, not v1.0.0" 1
 
@@ -135,11 +140,13 @@ expect no-download "names no download" 1
 
 # The right address and checksum, but another repository's or tag's build.
 publish sample-1.0.0-macos.tar.gz other v1.0.0
-cask built-elsewhere "${mac}" "$(sha256 "${work}/served/sample-1.0.0-macos.tar.gz")"
+digest sample-1.0.0-macos.tar.gz
+cask built-elsewhere "${mac}" "${sum}"
 expect built-elsewhere "has no attestation from tyldra/sample's release workflow at v1.0.0" 1
 
 publish sample-1.0.0-macos.tar.gz sample v0.9.0
-cask built-from-another-tag "${mac}" "$(sha256 "${work}/served/sample-1.0.0-macos.tar.gz")"
+digest sample-1.0.0-macos.tar.gz
+cask built-from-another-tag "${mac}" "${sum}"
 expect built-from-another-tag "has no attestation from tyldra/sample's release workflow at v1.0.0" 1
 
 if [[ "${failures}" -ne 0 ]]

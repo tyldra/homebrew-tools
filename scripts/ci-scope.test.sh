@@ -44,7 +44,8 @@ expect "${everything}" classify cmd/brew-hello.rb
 # An unknown base is not an unchanged one.
 expect "${everything}" areas ""
 expect "${everything}" areas 0000000000000000000000000000000000000000
-expect "none" areas "$(git -C "${here}" rev-parse HEAD)"
+head="$(git -C "${here}" rev-parse HEAD)"
+expect "none" areas "${head}"
 
 if [[ "${failures}" -ne 0 ]]
 then

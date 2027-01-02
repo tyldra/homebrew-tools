@@ -37,18 +37,19 @@ sha256()
   fi | cut -d' ' -f1
 }
 
-# Prints why a file is refused. check returns after it, so that the next file
-# is still checked.
+# Says why a file is refused and makes the script fail at its end. check
+# returns after it, so that the next file is still checked.
+failed=0
 refuse()
 {
   echo "::error file=$1::$2"
+  failed=1
 }
 
-# The caller tests its status, which turns errexit off in here: every command
-# that can fail says what happens then.
 check()
 {
-  local file="$1" name version urls sums url repository tag archive release="" got=""
+  local file="$1" name version urls sums url repository tag archive release="" got
+  : >"${work}/sums"
   name="$(basename "${file}" .rb)"
   version="$(sed -nE 's/^ *version "([0-9.]+)"$/\1/p' "${file}")"
   urls="$(sed -nE 's/^ *url "([^"]+)".*/\1/p' "${file}" | sed "s/#{version}/${version}/g")"
@@ -56,7 +57,7 @@ check()
   if [[ -z "${urls}" ]]
   then
     refuse "${file}" "names no download"
-    return 1
+    return
   fi
   if [[ -n "${version}" ]]
   then
@@ -67,7 +68,7 @@ check()
     if [[ ! "${url}" =~ ${pattern} ]]
     then
       refuse "${file}" "${url} is not a tyldra release download"
-      return 1
+      return
     fi
     repository="${BASH_REMATCH[1]}"
     tag="${BASH_REMATCH[2]}"
@@ -75,38 +76,38 @@ check()
     if [[ "${repository}" != "${name}" ]]
     then
       refuse "${file}" "${url} downloads from tyldra/${repository}, not tyldra/${name}"
-      return 1
+      return
     fi
     release="${release:-${tag}}"
     if [[ "${tag}" != "${release}" ]]
     then
       refuse "${file}" "${url} downloads from ${tag}, not ${release}"
-      return 1
+      return
     fi
     if ! curl -fsSL --retry 3 -o "${work}/${archive}" "${url}"
     then
       refuse "${file}" "${url} did not download"
-      return 1
+      return
     fi
-    got+="$(sha256 "${work}/${archive}")"$'\n'
+    sha256 "${work}/${archive}" >>"${work}/sums"
     if ! gh attestation verify "${work}/${archive}" --repo "tyldra/${name}" \
       --source-ref "refs/tags/${tag}" --signer-workflow "tyldra/${name}/.github/workflows/release.yml"
     then
       refuse "${file}" "${url} has no attestation from tyldra/${name}'s release workflow at ${tag}"
-      return 1
+      return
     fi
   done <<<"${urls}"
-  if [[ "$(printf '%s' "${got}" | sort)" != "${sums}" ]]
+  got="$(sort "${work}/sums")"
+  if [[ "${got}" != "${sums}" ]]
   then
     refuse "${file}" "the downloads do not have the SHA-256 values it names"
-    return 1
+    return
   fi
   echo "${file}: every download matches its checksum and its attestation"
 }
 
-failed=0
 for file in "$@"
 do
-  check "${file}" || failed=1
+  check "${file}"
 done
 exit "${failed}"

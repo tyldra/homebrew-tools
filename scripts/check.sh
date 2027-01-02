@@ -8,7 +8,7 @@
 #   downloads  every download's address, checksum and attestation
 #              (scripts/check-downloads.sh; needs the network and gh signed in)
 #   test       the tests of the scripts here
-#   shell      shellcheck on every shell script
+#   shell      shellcheck on every shell script, with brew style's options
 #   workflows  actionlint, and zizmor on .github
 #
 # Without a stage it runs them all. A missing tool skips its stage and says
@@ -79,7 +79,7 @@ do
       run test scripts/check-downloads.test.sh
       ;;
     shell)
-      run shell shellcheck scripts/*.sh tests/*.sh
+      run shell shellcheck --shell=bash --enable=all --external-sources scripts/*.sh tests/*.sh
       ;;
     *)
       run workflows actionlint
