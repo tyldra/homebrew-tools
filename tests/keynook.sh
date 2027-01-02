@@ -16,6 +16,23 @@ prefix="$(brew --prefix)"
 cache="$(brew --cache)"
 keynook="${prefix}/bin/keynook"
 "${keynook}" --version
+
+# Everything the checks below look for has to be there first. Otherwise a
+# wrong name or path would pass as removed.
+if ! brew list --formula keynook >/dev/null 2>&1
+then
+  fail "Homebrew does not list keynook before the uninstall"
+fi
+if ! compgen -G "${cache}/downloads/*keynook*" >/dev/null
+then
+  fail "there is no cached download of keynook before the uninstall"
+fi
+taps="$(brew tap)"
+if ! grep -qx tyldra/tools <<<"${taps}"
+then
+  fail "the tyldra/tools tap is not there before the uninstall"
+fi
+
 "${keynook}" uninstall --yes
 
 if brew list --formula keynook >/dev/null 2>&1
