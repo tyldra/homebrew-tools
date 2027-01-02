@@ -1,7 +1,8 @@
 # Dependabot's pull requests, kept as pull requests so every change can be
 # read, land on main by themselves once the ruleset's required checks pass
-# ("check" from ci.yml). Patch and minor updates merge, GitHub Actions ones
-# included. A failing check leaves any of them open.
+# ("check" from ci.yml and "protected-files" from pull-requests.yml). Patch and
+# minor updates merge, GitHub Actions ones included. A failing check leaves any
+# of them open.
 #
 # Merged only while the pull request is one commit at the head this run read,
 # authored by Dependabot and committed and signed by GitHub. After anyone

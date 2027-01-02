@@ -1,16 +1,18 @@
 # Answers: does every formula and cask pass Homebrew's checks, and do the workflows?
 # Seven jobs:
-#   changes    what the pull request or push changed: formulas, downloads, workflows
-#   syntax     brew style, readall and audit on every formula and cask, on Linux,
-#              when one of them, a test or this file changes, and weekly
+#   changes    which of these the pull request or push needs (scripts/ci-scope.sh);
+#              a file that script does not know needs all of them
+#   syntax     brew style, readall and audit on every formula, cask and shell
+#              script, on Linux, when one of them changes, and weekly
 #   provenance every download a formula or cask names has the SHA-256 it names, and
 #              GitHub's attestation that its own repository's release workflow
-#              built it from that version's tag; when one of them changes
-#   install    on a pull request that changes a formula (or this file), installs
-#              and tests each changed formula on macOS and on Linux; nothing
-#              else starts a Mac
+#              built it from that version's tag (scripts/check-downloads.sh), when
+#              one of them or a script changes, and weekly
+#   install    on a pull request that changes a formula, a test or this file,
+#              installs and tests each changed formula on macOS and on Linux;
+#              the only job that starts a Mac
 #   waiting    moves the maintainer's own run to Blacksmith when GitHub has no runner
-#   workflows  actionlint and zizmor, when .github changes, and on manual runs
+#   workflows  actionlint and zizmor, when .github changes, and weekly
 #   check      passes only when every job passed or was rightly skipped; the main
 #              ruleset requires it
 name: CI
@@ -20,17 +22,19 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Everything, once a week: a runner image or a download can change without a commit.
+    # Everything but the install tests, once a week: a runner image or a download can
+    # change without a commit.
     - cron: "11 6 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a pull request replaces the older run. Pushes to main all
-# run, so each one is checked.
+# A newer push to a pull request replaces the older run. Every other run has a
+# group of its own: in a shared one a newer run replaces the run that is waiting,
+# and that commit on main would go unchecked.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -38,9 +42,9 @@ defaults:
     shell: bash -xeuo pipefail {0}
 
 jobs:
-  # What changed, so cask updates never start a Mac and only a .github change
-  # lints the workflows. An unknown diff (a manual run, a push whose base is
-  # gone) counts as everything changed.
+  # What the change needs, so cask updates never start a Mac and only a .github
+  # change lints the workflows. An unknown diff (a manual run, a push whose base
+  # is gone) needs everything.
   changes:
     name: Detect changes
     runs-on: ubuntu-24.04
@@ -50,8 +54,9 @@ jobs:
       pull-requests: read # who wrote the commits
     outputs:
       mine: ${{ steps.mine.outputs.mine }}
-      formulas: ${{ steps.diff.outputs.formulas }}
+      syntax: ${{ steps.diff.outputs.syntax }}
       downloads: ${{ steps.diff.outputs.downloads }}
+      install: ${{ steps.diff.outputs.install }}
       workflows: ${{ steps.diff.outputs.workflows }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,18 +77,7 @@ jobs:
             pull_request) base=$(git rev-parse HEAD^1) ;;
             push) if git fetch --no-tags --depth=1 origin "$BEFORE"; then base=$BEFORE; fi ;;
           esac
-          # Only a full commit ID counts; anything else means everything changed.
-          if [[ ! $base =~ ^[0-9a-f]{40}$ ]]; then base=""; fi
-          changed() { [ -z "$base" ] || ! git diff --quiet "$base" HEAD -- "$@"; }
-          # This file counts for formulas too, so a change to the install job runs it.
-          if changed Formula tests .github/workflows/ci.yml; then formulas=true; else formulas=false; fi
-          if changed .github; then workflows=true; else workflows=false; fi
-          if changed Formula Casks .github/workflows/ci.yml; then downloads=true; else downloads=false; fi
-          {
-            echo "formulas=$formulas"
-            echo "downloads=$downloads"
-            echo "workflows=$workflows"
-          } >> "$GITHUB_OUTPUT"
+          scripts/ci-scope.sh areas "$base" | tee -a "$GITHUB_OUTPUT"
 
       # Blacksmith's free minutes are few, so only the maintainer's own pull requests may use it:
       # opened and pushed by them, with every commit theirs alone.
@@ -112,7 +106,7 @@ jobs:
   syntax:
     name: Check formulas and casks
     needs: changes
-    if: needs.changes.outputs.formulas == 'true' || needs.changes.outputs.downloads == 'true'
+    if: needs.changes.outputs.syntax == 'true'
     # Blacksmith's Linux lacks Homebrew and installs it for minutes, so this waits for GitHub.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -143,7 +137,8 @@ jobs:
           key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
           restore-keys: ${{ runner.os }}-rubygems-
 
-      # brew style, readall and audit on every formula and cask in the tap.
+      # brew style, readall and audit on every formula and cask in the tap. Style
+      # includes shellcheck and shfmt on its shell scripts.
       - run: brew test-bot --only-tap-syntax
 
       - name: Save Homebrew's gems
@@ -173,40 +168,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # The scripts' own tests come along: they prove that a wrong download fails.
       - name: Check every download
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          pattern='^https://github\.com/(tyldra/([a-z]+))/releases/download/(v[0-9.]+)/([A-Za-z0-9_.-]+)$'
-          for file in Formula/*.rb Casks/*.rb; do
-            version=$(sed -nE 's/^  version "([0-9.]+)"$/\1/p' "$file")
-            urls=$(sed -nE 's/^ *url "([^"]+)".*/\1/p' "$file" | sed "s/#{version}/$version/g")
-            sums=$(sed -nE 's/^ *sha256 "([0-9a-f]{64})".*/\1/p' "$file" | sort)
-            [ -n "$urls" ]
-            got=""
-            while read -r url; do
-              [[ $url =~ $pattern ]]
-              repository=${BASH_REMATCH[1]} name=${BASH_REMATCH[2]} tag=${BASH_REMATCH[3]} archive=${BASH_REMATCH[4]}
-              # A tool's file downloads only from that tool's repository.
-              [ "$name" = "$(basename "$file" .rb)" ]
-              curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "$url"
-              got+="$(sha256sum "$RUNNER_TEMP/$archive" | cut -d' ' -f1)"$'\n'
-              gh attestation verify "$RUNNER_TEMP/$archive" --repo "$repository" \
-                --source-ref "refs/tags/$tag" --signer-workflow "$repository/.github/workflows/release.yml"
-            done <<<"$urls"
-            # As many checksums as downloads, and the same ones.
-            [ "$(printf %s "$got" | sort)" = "$sums" ]
-          done
+        run: scripts/check.sh --all downloads test
 
   # Installs and tests each changed formula on each system it supports. On
   # Linux, test-bot skips a formula that requires macOS and still reports
   # success, so that leg tests only formulas with Linux downloads, as keynook
   # has from its first release with Linux archives. Runs only on a pull
-  # request that changes a formula or this file.
+  # request that changes a formula, a test, this file, scripts/ci-scope.sh or a
+  # file that script does not know.
   install:
     name: Test install on ${{ matrix.runner == 'xcode-27' && 'macOS' || 'Linux' }}
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.formulas == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.install == 'true'
     strategy:
       # One system's failure must not hide the other's.
       fail-fast: false
@@ -255,8 +232,8 @@ jobs:
       # so the uninstall deleting its keys and settings is harmless. The tap
       # is setup-homebrew's checkout of this pull request, which its post step
       # cleans up, so a copy goes back after each test. Runs for each changed
-      # formula, or every formula with a test when this workflow or a test
-      # changes.
+      # formula, or every formula with a test when a test or anything but a
+      # formula started this job.
       - name: Run each formula's uninstall test
         env:
           GH_TOKEN: ${{ github.token }}
@@ -265,10 +242,9 @@ jobs:
         run: |
           tap_dir="$(brew --repository tyldra/tools)"
           changed=$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only)
-          if grep -qx -e .github/workflows/ci.yml -e 'tests/.*' <<<"$changed"; then
+          names=$(sed -n 's|^Formula/\([^/]*\)\.rb$|\1|p' <<<"$changed")
+          if [ -z "$names" ] || grep -qx -e .github/workflows/ci.yml -e 'tests/.*' <<<"$changed"; then
             names=$(cd "$tap_dir/tests" && printf '%s\n' *.sh | sed 's|\.sh$||')
-          else
-            names=$(sed -n 's|^Formula/\([^/]*\)\.rb$|\1|p' <<<"$changed")
           fi
           tests="$RUNNER_TEMP/tests"
           cp -R "$tap_dir/tests" "$tests" 2>/dev/null || mkdir -p "$tests"
@@ -373,9 +349,7 @@ jobs:
 
       # actionlint for syntax and expressions, zizmor for injection, permissions and pins.
       - name: Workflows
-        run: |
-          ~/go/bin/actionlint
-          zizmor --offline --min-severity low .github/workflows
+        run: PATH="$HOME/go/bin:$PATH" scripts/check.sh --all workflows
 
   # A skipped job does not fail a required check, so this one looks at every
   # result. changes always runs; the others may be skipped

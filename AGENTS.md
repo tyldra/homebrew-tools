@@ -32,21 +32,28 @@ this tap is the Homebrew channel of each tool listed in `README.md`.
 
 ## Commands
 
-CI runs all of these. Run them locally only when the user asks: tapping and
-untapping change this Mac's Homebrew, and `brew untap tyldra/tools` would remove
-the user's own installed tap.
+| Purpose | Command |
+| --- | --- |
+| Everything but Homebrew's checks; run it before reporting done | `./scripts/check.sh` |
+| One stage (`downloads`, `test`, `shell` or `workflows`) | `./scripts/check.sh test` |
+| What CI will run for some files | `./scripts/ci-scope.sh classify <path>...` |
+
+CI runs Homebrew's checks (`brew test-bot --only-tap-syntax`: style, readall
+and audit). Run these locally only when the user asks: tapping and untapping
+change this Mac's Homebrew, and `brew untap tyldra/tools` would remove the
+user's own installed tap.
 
 | Purpose | Command |
 | --- | --- |
 | Use this checkout as the tap | `brew tap tyldra/tools "$PWD"` |
 | Style | `brew style tyldra/tools` |
 | Audit | `brew audit --strict --online --tap tyldra/tools` |
-| Workflows | `actionlint` and `zizmor --offline --min-severity low .github/workflows` |
 | Remove the tap afterwards | `brew untap tyldra/tools` |
 
-CI's `syntax` job runs `brew test-bot --only-tap-syntax`, which covers
-style, readall and audit. Never run `tests/<name>.sh` on your own computer:
-it uninstalls the tool and deletes its data.
+Shell scripts follow Homebrew's style, which CI enforces with shfmt: a
+function's `{`, `then` and `do` go on their own line. Never run
+`tests/<name>.sh` on your own computer: it uninstalls the tool and deletes its
+data.
 
 ## Where things live
 
@@ -55,7 +62,7 @@ it uninstalls the tool and deletes its data.
 | What is in the tap? | `README.md`, the catalog; install steps are in each tool's own README |
 | How does a change land? | `CONTRIBUTING.md` |
 | How are security problems reported? | `SECURITY.md` |
-| What does CI check? | `.github/workflows/ci.yml` |
+| What does CI check? | `.github/workflows/ci.yml`; `scripts/ci-scope.sh` picks the jobs, `scripts/check-downloads.sh` checks the downloads |
 | How do Dependabot's pull requests land? | `.github/workflows/dependabot-auto-merge.yml` merges minor and patch updates hourly once `check` passes, only while the pull request is a single signed Dependabot commit; it comments on a major one and leaves it to a maintainer |
 | What happens when CI fails for an outside reason? | `.github/workflows/ci-retry.yml` re-runs the failed jobs once, after five minutes, and for two hours those that got no machine |
 | Who may change workflows, policy files and this file? | the maintainers in `.github/MAINTAINERS`; `protected-files` in `.github/workflows/pull-requests.yml` fails anyone else's pull request |
