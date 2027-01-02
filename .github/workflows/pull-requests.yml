@@ -12,13 +12,12 @@
 #   request may change workflow files only, to update action pins, and only
 #   while every commit in it is Dependabot's own signed commit. Nothing else is exempt, other workflows' pull requests
 #   (github-actions[bot]) included: anyone with write access can push to
-#   those. With no bypass on the ruleset, a failing pull request cannot merge.
+#   those. The main ruleset requires this check and has no bypass, so a failing
+#   pull request cannot merge.
 #
 # Until outside contributions cause a real problem, this is the only check.
 # Collaboration is off here, so only collaborators and automation open pull
-# requests. Until an Actions policy allows pull_request_target for this file,
-# GitHub blocks the run and the check does not report; the ruleset requires it
-# only once it has reported.
+# requests.
 name: Pull request rules
 
 on:
@@ -73,7 +72,8 @@ jobs:
               # Agent instructions and settings steer maintainers' tools.
               AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md) return 0 ;;
               .claude/* | .agents/* | */.claude/* | */.agents/*) return 0 ;;
-              scripts/check.sh | scripts/ci-scope.*) return 0 ;;
+              # These scripts decide what CI checks and which downloads it accepts.
+              scripts/*) return 0 ;;
             esac
             return 1
           }
