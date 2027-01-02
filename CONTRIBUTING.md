@@ -3,8 +3,10 @@
 > Does this tap accept contributions, and how do its own changes land?
 
 This repository is published for reading and use. It does not accept
-issues, pull requests or feature requests. Report security problems
-privately as described in [SECURITY.md](SECURITY.md).
+issues, pull requests or feature requests. A problem with a tool, or with
+installing it, goes to that tool's own repository, linked in
+[README.md](README.md). Report security problems privately as described in
+[SECURITY.md](SECURITY.md).
 
 ## For maintainers
 
@@ -36,7 +38,9 @@ Any tyldra tool, command line or app, gets here the same way:
    Homebrew's record, the cached download and this tap. A cask is installed
    and uninstalled by its own release's tests, so a cask update starts no Mac
    here.
-4. A row in `README.md`, under Catalog, once its first release is here.
+4. A row in `README.md`, under Catalog, and its policy in `SECURITY.md`, once
+   its first release is here.
+5. An `area: <name>` label, which a maintainer creates on GitHub.
 
 ### Files only maintainers change
 
