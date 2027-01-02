@@ -1,12 +1,12 @@
-# Contributing
+# This tap takes no outside changes
 
-> Does this tap accept contributions, and how do its own changes land?
+It is published to read, use and fork. Only its maintainers can open issues and
+pull requests here, so please don't prepare a change for it. A problem with a
+tool, or with installing it, goes to that tool's own repository, linked in the
+[README](README.md).
 
-This repository is published for reading and use. It does not accept
-issues, pull requests or feature requests. A problem with a tool, or with
-installing it, goes to that tool's own repository, linked in
-[README.md](README.md). Report security problems privately as described in
-[SECURITY.md](SECURITY.md).
+Found a security problem? Report it privately, as [SECURITY.md](SECURITY.md)
+says. Your fork is yours under [Apache-2.0](LICENSE).
 
 ## For maintainers
 
