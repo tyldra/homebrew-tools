@@ -5,10 +5,9 @@ The user's instructions in the conversation override this file.
 ## What this is
 
 The Homebrew tap for tyldra's tools: `brew install tyldra/tools/<name>`. Apps
-are casks (`chargectl`, battery charge limits on Apple Silicon MacBooks) and
-command-line tools are formulas (`keynook`, an API key manager). Each one's
-source lives in `github.com/tyldra/<name>`. The tap accepts no outside issues or
-pull requests; `CONTRIBUTING.md` says so and holds the maintainer workflow.
+are casks and command-line tools are formulas; `README.md` lists them. Each
+one's source lives in `github.com/tyldra/<name>`. The tap accepts no outside
+issues or pull requests; `CONTRIBUTING.md` says so and holds the maintainer workflow.
 
 ## Profile
 
@@ -23,12 +22,12 @@ this tap is the Homebrew channel of each tool listed in `README.md`.
   attaches the same file to the release. Never type or guess a checksum.
 - Casks and formulas install prebuilt release archives and build no bottles.
 - Keep each one to what Homebrew's audit accepts: `brew style` and
-  `brew audit --strict --online` must pass. CI runs both on every cask and
-  formula (`brew test-bot --only-tap-syntax`). Do not check a file with
+  `brew audit --strict --online` must pass. CI checks every cask and formula
+  with `brew test-bot --only-tap-syntax`, which runs the audit without
+  `--strict` and `--online`. Do not check a file with
   `brew style Casks/<name>.rb`: outside a tapped tap it applies rules taps
-  do not use. Each is checked before release in its own repository:
-  `./scripts/check.sh cask` in chargectl, `./scripts/check.sh formula` in
-  keynook.
+  do not use. Each is checked before release in its own repository, by
+  `scripts/check-cask.sh` or `scripts/check-formula.sh`.
 
 ## Commands
 
@@ -65,8 +64,9 @@ data.
 | What does CI check? | `.github/workflows/ci.yml`; `scripts/ci-scope.sh` picks the jobs, `scripts/check-downloads.sh` checks the downloads |
 | How do Dependabot's pull requests land? | `.github/workflows/dependabot-auto-merge.yml` merges minor and patch updates hourly once `check` passes, only while the pull request is a single signed Dependabot commit; it comments on a major one and leaves it to a maintainer |
 | What happens when CI fails for an outside reason? | `.github/workflows/ci-retry.yml` re-runs the failed jobs once, after five minutes, and for two hours those that got no machine |
+| What happens when GitHub has no machine for the maintainer's own run? | `.github/workflows/spare-runners.yml` moves its waiting jobs to Blacksmith; the other tyldra repositories have this workflow too, so change it in all of them together |
 | Who may change workflows, policy files and this file? | the maintainers in `.github/MAINTAINERS`; `protected-files` in `.github/workflows/pull-requests.yml` fails anyone else's pull request |
-| What must pass before a pull request merges? | the `main` ruleset in GitHub settings: CI's `check` job |
+| What must pass before a pull request merges? | the `main` ruleset in GitHub settings: CI's `check` job and `protected-files` |
 | Which GitHub settings and rules apply? | GitHub, under Settings; the repository keeps no copy |
 
 ## Owner decisions

@@ -9,8 +9,9 @@ Use GitHub's private reporting:
 If that page is unavailable, email yogeshprasad098@gmail.com instead. Do
 not open a public issue. A problem in a tool itself belongs in that
 tool's policy:
-[chargectl's](https://github.com/tyldra/chargectl/security/policy) or
-[keynook's](https://github.com/tyldra/keynook/security/policy).
+[chargectl's](https://github.com/tyldra/chargectl/security/policy),
+[keynook's](https://github.com/tyldra/keynook/security/policy) or
+[markyn's](https://github.com/tyldra/markyn/security/policy).
 
 Only the latest `main` is supported. The project has one maintainer;
 response time depends on their availability.
@@ -24,10 +25,10 @@ A cask installs an app into `/Applications`, and can reach further. Its
 uninstall and zap steps remove what the app added elsewhere, and ask for
 an administrator password (sudo) for system paths: chargectl's zap
 removes its privileged helper, its launch daemon, its sudoers entry and
-its folders under `/Library`. Chargectl's cask also removes the
-quarantine flag from the app it installed, because its releases are not
-notarized. What a tool does once it runs, such as installing a helper,
-its own README describes.
+its folders under `/Library`. The casks also remove the quarantine flag
+from the app they installed, because the releases are not notarized and
+macOS would stop the first open. What a tool does once it runs, such as
+installing a helper, its own README describes.
 
 Each formula and cask names its release archives by URL and SHA-256.
 Homebrew refuses a download whose checksum differs, so a changed archive
@@ -38,14 +39,22 @@ formula or cask whose archives lack that attestation for their version's tag.
 
 ## Repository automation
 
-CI runs with a read-only token and no secrets. Two workflows write:
-`dependabot-auto-merge` merges Dependabot's pull requests, and `ci-retry`
-re-runs a failed CI run's jobs once. Actions are pinned to full commit
-SHAs, and Dependabot proposes updates weekly.
+The repository holds no secrets, and the CI jobs that check or install
+anything have a read-only token. These can write, and none of them checks
+out a pull request's code:
+
+- `dependabot-auto-merge` merges and comments on Dependabot's pull requests.
+- `ci-retry` re-runs a failed CI run's jobs.
+- `spare-runners` cancels and restarts a maintainer's run that is waiting
+  for a machine. CI's `waiting` job starts it.
+
+Actions are pinned to full commit SHAs, and Dependabot proposes updates
+weekly.
 
 The repository's rules live in its GitHub settings. Only collaborators,
 the release automation and Dependabot can open issues, pull requests or
 comments; everyone else can read. Every change, an admin's included,
-reaches `main` through a pull
-request that passes CI. Nobody may force-push or delete `main`. Secret
-scanning runs with push protection.
+reaches `main` through a pull request that passes CI. Only the maintainers
+in [`.github/MAINTAINERS`](.github/MAINTAINERS) change the workflows and
+policies, apart from Dependabot's action updates. Nobody may force-push or
+delete `main`. Secret scanning runs with push protection.

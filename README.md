@@ -13,9 +13,10 @@
 Keynook is a formula, for macOS and Linux; Chargectl and Markyn are casks, for
 macOS. Each tool's own page has its install steps.
 
-This repository does not accept issues or pull requests; see
-[CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as
-[SECURITY.md](SECURITY.md) describes.
+Something wrong with a tool, or with installing it? Open an issue in that
+tool's own repository, linked above. This repository does not accept issues or
+pull requests; see [CONTRIBUTING.md](CONTRIBUTING.md). Report security
+problems privately as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
