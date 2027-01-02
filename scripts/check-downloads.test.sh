@@ -111,6 +111,10 @@ expect good-cask "${matches}" 0
 formula wrong-checksum "${mac}" "${mac_sum}" "${linux}" "${mac_sum}"
 expect wrong-checksum "do not have the SHA-256 values" 1
 
+# Both checksums are right, but each is the other download's.
+formula swapped-checksums "${mac}" "${linux_sum}" "${linux}" "${mac_sum}"
+expect swapped-checksums "do not have the SHA-256 values" 1
+
 formula missing-checksum "${mac}" "${mac_sum}" "${linux}" ""
 expect missing-checksum "do not have the SHA-256 values" 1
 
@@ -137,6 +141,22 @@ expect not-there "did not download" 1
 mkdir "${work}/no-download"
 echo 'class Sample < Formula' >"${work}/no-download/sample.rb"
 expect no-download "names no download" 1
+
+# Without arguments it checks the whole tap, subfolders included.
+mkdir -p "${work}/tap/scripts" "${work}/tap/Formula" "${work}/tap/Casks/s"
+cp "${here}/check-downloads.sh" "${work}/tap/scripts/"
+cp "${work}/good-formula/sample.rb" "${work}/tap/Formula/"
+cp "${work}/no-download/sample.rb" "${work}/tap/Casks/s/"
+status=0
+output="$(PATH="${work}/bin:${PATH}" "${work}/tap/scripts/check-downloads.sh" 2>&1)" || status=$?
+if [[ "${status}" -eq 1 && "${output}" == *"Formula/sample.rb: ${matches}"* && "${output}" == *"Casks/s/sample.rb::names no download"* ]]
+then
+  echo "ok: whole tap: a cask in a subfolder is checked"
+else
+  echo "FAIL: whole tap: the cask in a subfolder was not refused, got exit ${status}:"
+  echo "${output}"
+  failures=$((failures + 1))
+fi
 
 # The right address and checksum, but another repository's or tag's build.
 publish sample-1.0.0-macos.tar.gz other v1.0.0

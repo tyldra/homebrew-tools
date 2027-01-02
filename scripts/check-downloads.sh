@@ -4,7 +4,8 @@
 #   - each address is a release file of the tool's own repository,
 #     https://github.com/tyldra/<name>/releases/download/v<version>/<file>,
 #     and all of a file's addresses name one version
-#   - the downloads have the SHA-256 values the file names, no more and no fewer
+#   - each download has the SHA-256 the file names for it: the first checksum in
+#     the file belongs to its first address, and so on, with none left over
 #   - GitHub's attestation says that repository's release workflow built each
 #     one from that version's tag
 # The tools' release workflows open the pull requests here and they merge by
@@ -19,7 +20,12 @@ set -euo pipefail
 if [[ $# -eq 0 ]]
 then
   cd "$(dirname "${BASH_SOURCE[0]}")/.."
-  set -- Formula/*.rb Casks/*.rb
+  # Homebrew reads the subfolders of these two as well.
+  files="$(find Formula Casks -name '*.rb' | sort)"
+  while IFS= read -r file
+  do
+    set -- "$@" "${file}"
+  done <<<"${files}"
 fi
 
 work="$(mktemp -d)"
@@ -53,7 +59,7 @@ check()
   name="$(basename "${file}" .rb)"
   version="$(sed -nE 's/^ *version "([0-9.]+)"$/\1/p' "${file}")"
   urls="$(sed -nE 's/^ *url "([^"]+)".*/\1/p' "${file}" | sed "s/#{version}/${version}/g")"
-  sums="$(sed -nE 's/^ *sha256 "([0-9a-f]{64})".*/\1/p' "${file}" | sort)"
+  sums="$(sed -nE 's/^ *sha256 "([0-9a-f]{64})".*/\1/p' "${file}")"
   if [[ -z "${urls}" ]]
   then
     refuse "${file}" "names no download"
@@ -97,7 +103,7 @@ check()
       return
     fi
   done <<<"${urls}"
-  got="$(sort "${work}/sums")"
+  got="$(cat "${work}/sums")"
   if [[ "${got}" != "${sums}" ]]
   then
     refuse "${file}" "the downloads do not have the SHA-256 values it names"
